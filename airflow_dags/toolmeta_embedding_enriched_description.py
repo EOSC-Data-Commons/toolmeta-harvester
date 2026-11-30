@@ -57,7 +57,7 @@ def embed_descriptions():
                 .outerjoin(
                     ToolEmbedding,
                     and_(
-                        ToolEmbedding.tool_id == ToolMetadataEnrichment.id,
+                        ToolEmbedding.tool_id == ToolMetadataEnrichment.tool_id,
                         ToolEmbedding.embedding_type == EMBEDDING_TYPE,
                         ToolEmbedding.embedding_model == EMBEDDING_MODEL,
                     ),

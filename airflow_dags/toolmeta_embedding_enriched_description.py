@@ -19,7 +19,7 @@ EMBEDDING_TYPE = "description_enriched"
 EMBEDDING_API = embedding_api() or "https://llm.ai.egi.eu/embeddings"
 
 AIRFLOW_BATCH_SIZE = 500
-MIN_DESCRIPTION_LENGTH = 50
+MIN_DESCRIPTION_LENGTH = 20
 EGI_LLM_API_KEY = egi_llm_api_key()
 
 
@@ -52,28 +52,48 @@ def embed_descriptions():
         """
 
         with Session(engine) as session:
+            # ToolMetadataEnrichment has a history of enrichments so can have multiple entries for each tool.
+            latest_enrichment = (
+                select(
+                    ToolMetadataEnrichment.id,
+                    ToolMetadataEnrichment.tool_id,
+                    ToolMetadataEnrichment.enriched_description,
+                    ToolMetadataEnrichment.created_at,
+                )
+                .distinct(ToolMetadataEnrichment.tool_id)
+                .order_by(
+                    ToolMetadataEnrichment.tool_id,
+                    ToolMetadataEnrichment.created_at.desc(),
+                    ToolMetadataEnrichment.id.desc(),
+                )
+                .subquery()
+            )
+
+            # Find missing or changed embeddings
             stmt = (
-                select(ToolMetadataEnrichment.id)
+                select(latest_enrichment.c.id)
                 .outerjoin(
                     ToolEmbedding,
                     and_(
-                        ToolEmbedding.tool_id == ToolMetadataEnrichment.tool_id,
+                        ToolEmbedding.tool_id == latest_enrichment.c.tool_id,
                         ToolEmbedding.embedding_type == EMBEDDING_TYPE,
                         ToolEmbedding.embedding_model == EMBEDDING_MODEL,
                     ),
                 )
                 .where(
-                    ToolMetadataEnrichment.enriched_description.is_not(None),
-                    func.length(ToolMetadataEnrichment.enriched_description)
+                    latest_enrichment.c.enriched_description.is_not(None),
+                    func.length(latest_enrichment.c.enriched_description)
                     >= MIN_DESCRIPTION_LENGTH,
                     or_(
                         # Never embedded
                         ToolEmbedding.id.is_(None),
-                        # Source metadata changed after embedding
-                        ToolMetadataEnrichment.created_at > ToolEmbedding.created_at,
+                        # Enriched description has changed
+                        ToolEmbedding.text.is_distinct_from(
+                            latest_enrichment.c.enriched_description
+                        ),
                     ),
                 )
-                .order_by(ToolMetadataEnrichment.id)
+                .order_by(latest_enrichment.c.id)
             )
 
             tool_ids = session.scalars(stmt).all()

@@ -1,15 +1,19 @@
-from dataclasses import dataclass
 import os
-from pathlib import Path
+from dataclasses import dataclass
+
 from dynaconf import Dynaconf
 
-# Default BASE_DIR for Dynaconf interpolation in config/config.toml.
-# BASE_DIR is set to the project root (parent of the config/ directory) when not provided.
-os.environ.setdefault("BASE_DIR", str(Path(__file__).resolve().parents[2]))
+config_file = os.getenv("TOOLMETA_HARVESTER_CONFIG")
+secrets_file = os.getenv("TOOLMETA_HARVESTER_SECRETS")
+
+settings_files = [path for path in (config_file, secrets_file) if path]
 
 settings = Dynaconf(
     envvar_prefix="TOOLMETA_HARVESTER",
-    settings_files=["config/config.toml", "config/.secrets.toml"],
+    settings_files=settings_files,
+    environments=False,
+    load_dotenv=False,
+    merge_enabled=True,
 )
 
 
@@ -24,40 +28,29 @@ class DatabaseConfig:
 
 @dataclass(frozen=True)
 class GitConfig:
-    api_key: str
-
-
-@dataclass(frozen=True)
-class GalaxyConfig:
-    api_key: str
-    host_url: str
-
-
-def load_galaxy_config() -> GalaxyConfig:
-    galaxy = settings.galaxy_local
-    return GalaxyConfig(api_key=galaxy["api_key"], host_url=galaxy["host_url"])
+    api_key: str | None = None
 
 
 def load_git_config() -> GitConfig:
-    git = settings.github
     return GitConfig(
-        api_key=git["api_key"],
+        api_key=settings.get("github.api_key"),
     )
 
 
-def egi_llm_api_key() -> str:
-    egi = settings.egi
-    return egi["llm_api_key"]
+def embedding_api() -> str | None:
+    return settings.get("egi.embedding_api")
 
 
-def embedding_api() -> str:
-    egi = settings.egi
-    return egi["embedding_api"]
+def embedding_api_key() -> str | None:
+    return settings.get("egi.embedding_api_key")
 
 
-def llm_api() -> str:
-    egi = settings.egi
-    return egi["llm_api"]
+def llm_api() -> str | None:
+    return settings.get("egi.llm_api")
+
+
+def egi_llm_api_key() -> str | None:
+    return settings.get("egi.llm_api_key")
 
 
 def load_db_config() -> DatabaseConfig:

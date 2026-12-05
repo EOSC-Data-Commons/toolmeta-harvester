@@ -1,14 +1,15 @@
 from __future__ import annotations
 
 import json
-import os
-import re
 from urllib.parse import urlparse
 from dataclasses import dataclass
 
 import requests
+import logging
 from typing import Any
 from toolmeta_harvester.config import load_git_config
+
+logger = logging.getLogger(__name__)
 
 GIT_TOKEN = load_git_config().api_key
 
@@ -68,6 +69,10 @@ def _headers(*, raw: bool = False, token: str | None = None) -> dict[str, str]:
     token = token or GIT_TOKEN
     if token:
         headers["Authorization"] = f"Bearer {token}"
+    else:
+        logger.warn(
+            "TOOLMETA_HARVESTER_GITHUB__API_KEY not set, Github API is rate limited for unauthenticated requests!"
+        )
     return headers
 
 

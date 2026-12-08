@@ -31,3 +31,8 @@ known_first_party = ["toolmeta_harvester"]
 beautifulsoup4 = ["bs4"]
 pyyaml = ["yaml"]
 pygithub = ["github"]
+
+[dependency-groups]
+dev = [
+    "python-dotenv>=1.2.4",
+]

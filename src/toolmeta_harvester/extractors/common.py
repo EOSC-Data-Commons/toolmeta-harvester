@@ -458,10 +458,13 @@ def extract_io_entities(
         if not isinstance(entity, dict):
             continue
 
+        entity_id = entity.get("@id") or entity.get("identifier")
+        name = entity.get("name")
+
         results.append(
             {
-                "id": entity.get("@id") or entity.get("identifier"),
-                "name": entity.get("name"),
+                "id": entity_id,
+                "name": name if name is not None else entity_id,
                 "description": clean_description(entity.get("description")),
                 "type": [
                     str(type_id)

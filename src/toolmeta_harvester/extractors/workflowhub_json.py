@@ -118,7 +118,9 @@ def extract_io_entities(
         results.append(
             {
                 "id": item.get("id"),
-                "name": item.get("name"),
+                "name": item.get("name")
+                if item.get("name") is not None
+                else item.get("id"),
                 "description": clean_description(item.get("description")),
                 "type": extract_workflowhub_types(item.get("type")),
                 "additional_type": None,

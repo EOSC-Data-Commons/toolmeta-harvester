@@ -118,21 +118,13 @@ def get_directory(
 ) -> list[dict[str, Any]]:
     url = f"https://api.github.com/repos/{owner}/{repo}/contents/{path}"
 
-    headers = {
-        "Accept": "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-    }
-
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
-
     params = {}
     if ref:
         params["ref"] = ref
 
     response = requests.get(
         url,
-        headers=headers,
+        headers=_headers(token=token),
         params=params,
         timeout=30,
     )

@@ -1,6 +1,6 @@
 [project]
 name = "toolmeta_harvester"
-version = "1.0.6"
+version = "1.0.7"
 description = "Metadata harvesting and enrichment framework for the EOSC Data Commons Tool Registry, integrating software and workflow metadata from distributed sources through Apache Airflow pipelines."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -31,3 +31,8 @@ known_first_party = ["toolmeta_harvester"]
 beautifulsoup4 = ["bs4"]
 pyyaml = ["yaml"]
 pygithub = ["github"]
+
+[dependency-groups]
+dev = [
+    "python-dotenv>=1.2.4",
+]
